@@ -2,6 +2,7 @@
 import os
 from urllib.parse import urlparse
 import streamlit as st
+import ui
 
 
 def local(url):
@@ -27,8 +28,8 @@ def require_login():
                  "On your own computer, put AUTH_MODE=off in .env.")
         st.stop()
     if not signed_in:
-        st.title("Trading dashboard")
-        st.button("Sign in with Google", on_click=st.login)
+        ui.login_screen()
+        st.button("Sign in with Google", on_click=st.login, type="primary", width="stretch")
         st.stop()
     if not allowed(st.user.get("email"), st.user.get("email_verified")):
         st.error("This account is not allowed.")

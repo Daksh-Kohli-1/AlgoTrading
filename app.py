@@ -12,20 +12,12 @@ import dma
 import os
 import trade
 import feed
+import ui
 from logs_setup import log
 
 st.set_page_config(page_title="Trading dashboard", layout="wide")
 auth.require_login()
-st.markdown("""<style>
-.stButton button{border:1px solid #cfe0f5;border-radius:8px;transition:background .15s}
-.stButton button:hover{background:#dbeafe;border-color:#1d4ed8;color:#0b3d91}
-.stButton button[kind="primary"]{background:#1d4ed8;color:#fff}
-.stButton button[kind="primary"]:hover{background:#0b3d91;color:#fff}
-[data-testid="stSidebar"]{background:#eff6ff}
-[data-testid="stMetric"]{border:1px solid #cfe0f5;border-radius:10px;padding:12px}
-[data-testid="stMetric"]:hover{background:#eff6ff}
-.stSpinner i{border-top-color:#1d4ed8!important}
-</style>""", unsafe_allow_html=True)
+ui.app_style()
 if broker.missing_keys():
     st.error("Add these to your .env file, then restart: " + ", ".join(broker.missing_keys()))
     st.stop()
@@ -432,9 +424,18 @@ def historical():
     st.plotly_chart(fig)
     st.plotly_chart(px.bar(df, x="Date", y="Volume", title="Volume", height=250))
     result = broker.backtest(df, intraday(name, days), min_gap, target)
-    st.subheader("Gap-up backtest for this stock")
+    show_backtest("Gap-up backtest (buy at 9:20)", result, "No gap-up days at this level.")
+    down = broker.backtest(df, intraday(name, days), min_gap, target, side="SELL")
+    show_backtest("Gap-down backtest (sell short at 9:20)", down, "No gap-down days at this level.")
+    st.caption("Stop is yesterday's close. The trailing stop is not included in these tests.")
+    with st.expander("Price table"):
+        st.dataframe(df, hide_index=True)
+
+
+def show_backtest(title, result, empty):
+    st.subheader(title)
     if result.empty:
-        st.info("No gap-up days at this level.")
+        st.info(empty)
     else:
         e, f, g, h = st.columns(4)
         e.metric("Trades", len(result))
@@ -443,8 +444,6 @@ def historical():
         h.metric("Sum of returns", f"{result['Return %'].sum():.2f}%")
         st.caption("After an assumed 0.3% for charges and slippage. If a day touched both, the stop is counted.")
         st.dataframe(result, hide_index=True)
-    with st.expander("Price table"):
-        st.dataframe(df, hide_index=True)
 
 
 @st.fragment(run_every=1)

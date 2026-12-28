@@ -141,8 +141,9 @@ def intraday(api, token, days):
     return out
 
 
-def backtest(df, bars, min_gap, target, cost=0.3):
-    """Buy at 9:20, stop at previous close, exit by 15:15. Stop is counted first.
+def backtest(df, bars, min_gap, target, cost=0.3, side="BUY"):
+    """side SELL tests gap-downs sold short.
+    Buy at 9:20, stop at previous close, exit by 15:15. Stop is counted first.
     cost: assumed round-trip charges plus slippage, in % of trade value."""
     rows = []
     for prev, date in zip(df["Close"].shift()[1:], df["Date"][1:]):
@@ -151,17 +152,19 @@ def backtest(df, bars, min_gap, target, cost=0.3):
             continue
         entry = day[0][1]
         gap = (entry / prev - 1) * 100
-        if gap <= 0 or gap < min_gap:
+        sign = 1 if side == "BUY" else -1
+        if gap * sign <= 0 or gap * sign < min_gap:
             continue
-        goal = entry * (1 + target / 100)
+        goal = entry * (1 + sign * target / 100)
         result, price = "Closed at 15:15", day[-1][4]
         for x in day:
-            if x[3] <= prev:
+            low, high = x[3], x[2]
+            if (low <= prev) if sign > 0 else (high >= prev):
                 result, price = "Stop loss", prev
                 break
-            if x[2] >= goal:
+            if (high >= goal) if sign > 0 else (low <= goal):
                 result, price = "Target", goal
                 break
         rows.append({"Date": date, "Gap %": round(gap, 2), "Result": result,
-                     "Return %": round((price / entry - 1) * 100 - cost, 2)})
+                     "Return %": round((price / entry - 1) * 100 * sign - cost, 2)})
     return pd.DataFrame(rows)
