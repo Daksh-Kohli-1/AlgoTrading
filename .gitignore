@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+logs/
+open920_*.json
+entries_*.json
+settings.json
+app.log*
+nifty500.csv
+.streamlit/secrets.toml
+angel_*.json
+dma_*.json

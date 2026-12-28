@@ -1,0 +1,12 @@
+streamlit>=1.50
+pandas
+plotly
+pyotp
+python-dotenv
+requests
+smartapi-python
+logzero
+websocket-client
+openpyxl
+Authlib>=1.3.2
+boto3
