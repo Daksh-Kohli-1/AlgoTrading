@@ -1,0 +1,23 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 10 * * 1-5"   # 4 pm IST
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          APP=/home/ubuntu/angel_dashboard
+          mkdir -p $APP /home/ubuntu/data
+          now=$(TZ=Asia/Kolkata date +%H%M)
+          if systemctl is-active --quiet angel && TZ=Asia/Kolkata python3 -c "import holidays,datetime,sys; sys.exit(not holidays.trading_day(datetime.date.today()))" && [ $((10#$now)) -ge 800 ] && [ $((10#$now)) -le 1545 ]; then
+            echo "Market hours: skipping"; exit 0
+          fi
+          rsync -a --exclude .git --exclude .venv ./ $APP/
+          [ -x $APP/.venv/bin/pip ] || python3 -m venv $APP/.venv
+          $APP/.venv/bin/pip install -r $APP/requirements.txt
+          if systemctl cat angel >/dev/null 2>&1; then sudo systemctl restart angel; fi
